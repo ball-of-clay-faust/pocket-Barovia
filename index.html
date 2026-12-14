@@ -21,6 +21,7 @@ h1{font-size:18px;margin:0 0 8px;letter-spacing:.08em;text-transform:uppercase;c
 .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--hp);transition:width .3s}
 .bar.x i{background:var(--xp)}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;box-shadow:0 6px 12px rgba(0,0,0,.55)}
 .bar.d i{background:linear-gradient(90deg,#5a2a7a,#a0204a)}
 .lbl{font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
 .log{min-height:110px;font-size:15px}
@@ -45,8 +46,8 @@ canvas{image-rendering:pixelated}
 <div class="stage" id="stage"></div>
 <div class="card log" id="log"></div>
 <div class="grid" id="acts"></div>
-<p style="text-align:center"><small><a href="#" id="snd" style="color:inherit">Sound</a> · <a href="#" id="exp" style="color:inherit">Save code</a> · <a href="#" id="imp" style="color:inherit">Load code</a> · <a href="#" id="reset" style="color:inherit">New game</a> · Barovia v1.2</small></p>
-<div class="card" id="codebox" style="display:none"><small id="codehelp"></small><textarea id="code" rows="4" style="width:100%;margin-top:6px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea><button class="p" id="codego" style="width:100%;margin-top:6px">Load</button></div>
+
+<div class="card" id="codebox" style="display:none"><small id="codehelp"></small><textarea id="code" rows="4" style="width:100%;margin-top:6px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea><button class="p" id="codego" style="width:100%;margin-top:6px">Load</button><button id="codex" style="width:100%;margin-top:6px">Close</button></div>
 </main>
 <script>
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -67,7 +68,7 @@ const RUM=[
 "“Vallaki keeps smiling and keeps burying,” says Danika. “Beyond it the ghosts of Argynvostholt hold their post. Krezk keeps its gates shut.”",
 "“The castle’s lights burned all night,” says Danika quietly. “He knows you are coming. Everyone does.”",
 "The tavern is silent, then someone laughs and weeps at once. “Are the mists thinner?” Danika asks. Perhaps they are."];
-const RL=[["Silvered Dagger",2,0,0],["Ireena’s Locket",0,2,0],["Baron’s Signet",0,0,3],["Tome of Strahd",3,0,1],["Horngaard Crest",0,3,0],["Holy Symbol of Ravenkind",2,2,0],["Sunsword",4,0,0],["Ravenloft Black Key",0,4,2],["Heart of Sorrow",5,5,3],["Lysaga’s Staff",3,0,3]];
+const RL=[["Silvered Dagger",2,0,0],["Ireena’s Locket",0,2,0],["Baron’s Signet",0,0,3],["Tome of Strahd",3,0,1],["Horngaard Crest",0,3,0],["Holy Symbol of Ravenkind",2,2,0],["Sunsword",4,0,0],["Ravenloft Black Key",0,4,2],["Heart of Sorrow",5,5,3],["Lysaga’s Staff",3,0,3],["Van Richten’s Notebook",1,2,1],["Ezmerelda’s Silver Stake",2,0,0]];
 const rb=i=>S.rel.reduce((a,r)=>a+RL[r][i],0);
 const rd=r=>`${RL[r][0]} (${[RL[r][1]&&"+"+RL[r][1]+" ATK",RL[r][2]&&"+"+RL[r][2]+" DEF",RL[r][3]&&"+"+RL[r][3]+" MP"].filter(Boolean).join(", ")})`;
 const QS=[[
@@ -95,7 +96,7 @@ const st=()=>[0,1,1,2,3,3,3,4][Math.min(S.boss,7)];const nm=t=>S.boss>=3?t.repla
 const vic=()=>S.boss>=1&&S.zone==S.boss-1;
 const pl=m=>{const[b,t]=m.split(" +");return(b=="Wild Wolf"?"Wild Wolves":b+"s")+(t?" +"+t:"")};
 let BZ=0,BT=0;
-const ALL=[...Z.flatMap(z=>[...z.e.map(e=>({n:e[0],hp:e[1],a:e[2],zn:z.n})),{n:z.b[0],hp:z.b[1],a:z.b[2],zn:z.n,b:1}]),{n:"Vestige of the Dark Powers",hp:420,a:44,zn:"Amber Temple",b:1,hid:1}];
+const ALL=[...Z.flatMap(z=>[...z.e.map(e=>({n:e[0],hp:e[1],a:e[2],zn:z.n})),{n:z.b[0],hp:z.b[1],a:z.b[2],zn:z.n,b:1}]),{n:"Vestige of the Dark Powers",hp:420,a:44,zn:"Amber Temple",b:1,hid:1},{n:"Ludmilla Vilisevic",hp:150,a:36,zn:"Castle Ravenloft",b:1,hid:1},{n:"Anastrasya Karelova",hp:165,a:38,zn:"Castle Ravenloft",b:1,hid:1},{n:"Volenta Popofsky",hp:175,a:39,zn:"Castle Ravenloft",b:1,hid:1},{n:"Escher",hp:140,a:35,zn:"Castle Ravenloft",b:1,hid:1}];
 const sprURL=(n,t)=>spr(n,8,"",t).toDataURL();
 const HS="The Vestige of the Dark Powers cracks like old amber and dims. The Heart of Sorrow beats once in your hand, and something far away, patient, takes notice. 🕯 Barovia is free. For now.";
 const SFX={hit:[[300,.05],[180,.08]],hurt:[[150,.1,"sawtooth"],[90,.15,"sawtooth"]],in:[[400,.05],[500,.05],[650,.09]],lvl:[[523,.1],[659,.1],[784,.1],[1047,.22]],win:[[392,.09],[523,.09],[659,.14]],coin:[[988,.06],[1319,.12]],heal:[[500,.07],[700,.07],[900,.11]]};
@@ -114,12 +115,12 @@ function ev(a){const z=S.zone+1;
  else if(a=="open"){if(Math.random()<.65){const g=rnd(25,45)*z;S.gold+=g;say(`The chest holds ${g} gold! 🪙`);sfx("coin")}else{const l=Math.ceil(S.mhp*.12);S.hp=Math.max(1,S.hp-l);say(`It’s a trap! -${l} HP.`)}}
  else say("You move on.");
  S.view="zone";draw()}
-function hollow(){S.foe={n:"Vestige of the Dark Powers",hp:420,mhp:420,a:44,xp:900,g:1000,boss:1,hid:1};scale();S.def=S.crit=S.stun=false;SK=false;FX="in";say("The throne room is silent… then the Vestige stirs in its amber.");S.view="fight";draw()}
+function hollow(){S.foe={n:"Vestige of the Dark Powers",hp:420,mhp:420,a:44,xp:900,g:1000,boss:1,hid:1};scale();S.def=S.crit=S.stun=false;SK=false;FX="in";say("The throne room is silent… then the Vestige stirs in its amber.");say(BL["Vestige of the Dark Powers"]);S.view="fight";draw()}
 const tarokka=()=>"🔮 The cards fall: "+[2,4,5].map((z,i)=>`${RL[S.tk[i]][0]} in ${Z[z].n}`).join("; ")+".";
 const STK={1:"A tall, pale man steps from the mist, clapping slowly. “Splendid. My wolves are quite fond of you.” Strahd von Zarovich smiles with too many teeth.",3:"Strahd waits in a corner of the inn, wine untouched. “You are killing my servants, my guest. Let me show you the price.”",5:"Strahd stands in the road, cloak stirring with no wind. “One more guardian, and my gates open. Let us see if you deserve them.”"};
 function stalk(){const n=S.boss;S.foe={n:"Strahd von Zarovich",hp:9999,mhp:9999,a:{1:14,3:24,5:34}[n],xp:0,g:0,boss:0,stalk:1};S.def=S.crit=S.stun=false;SK=false;S.stk=0;FX="in";say(STK[n]);say("You cannot win this. Survive four rounds, or run.");S.view="fight";draw()}
-const LAST=6,UND=new Set(["Zombie","Shadow","Ghoul","Specter","Banshee","Ghost Knight","Wraith","Vampire Spawn","Vladimir Horngaard","Strahd von Zarovich","Marsh Zombie"]);
-const silv=()=>S.w>=2||S.rel.includes(0);
+const LAST=6,UND=new Set(["Zombie","Shadow","Ghoul","Specter","Banshee","Ghost Knight","Wraith","Vampire Spawn","Vladimir Horngaard","Strahd von Zarovich","Marsh Zombie","Ludmilla Vilisevic","Anastrasya Karelova","Volenta Popofsky","Escher"]);
+const silv=()=>S.w>=2||S.rel.includes(0)||S.rel.includes(11);
 function packs(f){const n=f.base||f.n,e=Z[S.zone].e.find(x=>x[0]==n);if(n=="Dire Wolf"&&e&&Math.random()<.35){S.foe={n:e[0],hp:e[1],mhp:e[1],a:e[2],xp:e[3],g:e[4],boss:0};scale();S.def=S.crit=S.stun=false;SK=false;FX="in";say("🐺 Another wolf lunges from the dark!");S.view="fight"}}
 function ally(f){if(S.ir!=1||f.stalk||Math.random()>.35)return;if(S.hp<S.mhp*.7){const h=Math.ceil(S.mhp*.1);S.hp=Math.min(S.mhp,S.hp+h);say(`💍 Ireena’s prayer mends you: +${h} HP.`)}else{const d=Math.ceil(atk()*.5);f.hp-=d;say(`💍 Ireena strikes for ${d}.`)}}
 const irn=()=>{S.ir=S.ir==1?2:1;say(S.ir==1?"Ireena takes her father’s old sword and falls in beside you.":"Ireena nods. “I’ll be here when you return.”");draw()};
@@ -133,6 +134,27 @@ function festgo(i){S.mood+=FEST[S.fs][1][i][1];S.fs++;if(S.fs<3)return go("fest"
  S.dr=Math.max(0,Math.min(100,S.dr+(m<35?10:-10)));draw()}
 function ending(){const a=[3,5,6].filter(r=>S.rel.includes(r)).length,rc=S.rel.filter(r=>r<8).length;
  return " "+(S.ir>0?"Ireena walks out of the mists beside you, unafraid of mirrors at last.":S.ir<0?"Ireena’s name is carved on a stone in Vallaki, and you carry the weight of it.":"Ireena was never yours to save. Barovia took what it wanted.")+" "+(a==3?"With all three treasures, Strahd is ash that cannot return.":"Strahd’s dust drifts into the castle mists. Without the treasures, nothing holds it down.")+(rc==8?" Every treasure Madam Eva named answered you. Beneath Mount Ghakis, the Amber Temple wakes.":"")+" "+(S.dr>=60?"The dread follows you out of the mists, a second shadow.":"You leave Barovia lighter than you arrived.")}
+const VAMPS=[
+{n:"Ludmilla Vilisevic",hp:150,a:36,xp:180,g:200,l1:"“Strahd said you’d be tall,” purrs Ludmilla Vilisevic. “Taller is nicer to bite.”",l2:"“Oh, you’re hurting me,” Ludmilla sighs. “Do go on. I adore being flattered.”"},
+{n:"Anastrasya Karelova",hp:165,a:38,xp:200,g:230,l1:"“I was a bride before you were a thought,” hisses Anastrasya Karelova. “Marriage is forever. So is this.”",l2:"“Every wedding needs a toast,” Anastrasya says, wiping her lip. “Yours will be short.”"},
+{n:"Volenta Popofsky",hp:175,a:39,xp:220,g:250,l1:"“Another guest for dinner,” sings Volenta Popofsky. “No one is seated at my table twice.”",l2:"“That was rude,” Volenta pouts. “I haven’t worn this dress in long.”"},
+{n:"Escher",hp:140,a:35,xp:170,g:260,l1:"“Darling, you’ve wandered into the wrong party,” says Escher, adjusting a cuff. “Fortunately, I’m dressed for it.”",l2:"“Careful!” Escher snaps. “This waistcoat is older than your country.”"}];
+function named(){const L=VAMPS.filter(v=>!S.vp[v.n]);if(!L.length||Math.random()>.12)return;const v=L[rnd(0,L.length-1)];S.vp[v.n]=1;S.foe={n:v.n,hp:v.hp,mhp:v.hp,a:v.a,xp:v.xp,g:v.g,boss:0,l2:v.l2};scale();say(v.l1)}
+const BL={"Shambling Mound":"The floor groans. Something beneath it has been waiting for company.","Werewolf Alpha":"“You smell like fear,” the Alpha growls, half a man. “Run, and I’ll let you call it a head start.”","Morgantha":"“Come in, dearie!” cackles Morgantha. “Do try the bread. It’s so very filling.”","Lady Fiona Wachter":"“Vallaki smiles for the Baron,” purrs Lady Fiona. “But it whispers for me. And it whispers your name.”","Vladimir Horngaard":"“Intruder,” the revenant intones. “The Order kept faith for four hundred years. You will not stain it.”","Abomination of the Abbey":"Stitches strain as it lumbers forward, murmuring a prayer from too many mouths.","Strahd von Zarovich":"“Good evening,” says Strahd von Zarovich, bowing with infinite courtesy. “I have been expecting you. The dead are so rarely ready for guests.”","Baba Lysaga":"“Get off my lawn!” shrieks Baba Lysaga, and the hut stomps closer on its chicken legs.","Vestige of the Dark Powers":"Amber light floods the chamber. A voice older than the mists: “So many wanting. So few worthy.”"};
+const BL2={"Strahd von Zarovich":"“Splendid,” Strahd murmurs, touching a wound. “You bleed so beautifully.”","Morgantha":"“Oh, you’re good,” Morgantha wheezes. “My daughters will be so proud to eat you.”","Lady Fiona Wachter":"“All will be well,” Lady Fiona whispers, bleeding. “For me, at least.”"};
+const NPC={rv:{z:[1,3,5],t:["A flamboyant stranger in a feathered hat steps from the trees and tips it with a flourish. “Rictavio, traveling showman! Walk with me.” He eyes your pack. “A word of advice: the dead dislike silver, and detest sunlight.” He presses two flasks of alchemist’s fire into your hands.","At a quiet table in Vallaki, the same showman waits, hat tilted, eyes sharp. “You kill what the mists send, and you’re still sane. Rare.” He slides a bundle of blessed herbs across. “Rest easier, friend.”","The showman’s hat is gone, and with it the grin. “My name is Rudolph van Richten. I hunt what rules this valley, and have for decades.” He gives you a worn notebook. “Everything I know of Strahd’s weaknesses. Use it better than I did.”"]},
+ez:{z:[2,4,6],t:["A young woman with a silver-tipped crossbow drops from a tree. “Ezmerelda d’Avenir. Vistani by blood, hunter by choice. Mind the blights; they’re poison.” She tosses you a coin purse. “Pay me back by living.”","Ezmerelda again, dusted with grave-dirt. “Argynvostholt’s ghosts are sad, not cruel. Mostly.” She binds your wounds with brisk, practiced hands.","Ezmerelda waits at the edge of the Ravenloft road. “I won’t go in. I tried once.” She holds out a stake wrapped in a Vistani scarf. “It’s silver, and it’s sharp. Don’t die. I like your style.”"]},
+ar:{z:[3],t:["A girl with Vistani beads in her hair steps out of the reeds. “Madam Eva is my grandmother,” says Arabelle. She takes your hand, eyes glazing. “I see you at the castle door. You laugh. You shouldn’t.” She blinks, small and smiling again."]}};
+const npcdue=()=>Object.keys(NPC).filter(k=>S.npc[k]<NPC[k].z.length&&S.zone>=NPC[k].z[S.npc[k]]&&S.zone<=LAST);
+function npc(k){const i=S.npc[k]++,kk=1+.6*S.ng;let r="";
+ if(k=="rv"&&i==0){S.bomb+=2;S.dr=Math.max(0,S.dr-15);r="+2 bombs, dread eased."}
+ if(k=="rv"&&i==1){S.hp=S.mhp;S.mp=MM();S.dr=Math.max(0,S.dr-20);r="HP and MP restored."}
+ if(k=="rv"&&i==2){S.rel.push(10);r="🎁 Relic: "+rd(10)}
+ if(k=="ez"&&i==0){const g=Math.ceil(60*(S.zone+1)*kk);S.gold+=g;r=`+${g} gold.`}
+ if(k=="ez"&&i==1){S.hp=S.mhp;S.dr=Math.max(0,S.dr-15);r="Wounds bound, dread eased."}
+ if(k=="ez"&&i==2){S.rel.push(11);r="🎁 Relic: "+rd(11)}
+ if(k=="ar"){S.dr=Math.max(0,S.dr-25);S.vis=1;gain(Math.ceil(120*kk),0);r="Dread eased. Your next boss fight opens with a power strike ready."}
+ S.scene=NPC[k].t[i]+" "+r;S.sb="zone";S.view="scene";sfx("heal")}
 const SC=["The Shambling Mound collapses into the cellar’s rot. Behind it a stairwell climbs out of the earth, and the mist outside seems thinner for a breath. You carry out a child’s tiny shoe. Somewhere, someone stops crying.",
 "The Werewolf Alpha howls once, human again as he dies. The woods go quiet. In the dark, a Vistani lantern flickers: Madam Eva’s road is open.",
 "Morgantha’s laughter curdles as the windmill’s gears grind to a halt. In the ash, a tray of dream pastries rots to dust. The road to Vallaki and beyond lies open. Far off, wolves howl in answer.",
@@ -146,7 +168,7 @@ store:["Bildrath counts his coins twice. “Potions, fifteen. The mists accept n
 stranger:["Madam Eva lays out her cards, then studies you for a long time. “The mists chose you. They do that when they’re hungry.”","“The first guardian is dead,” Eva says. “Strahd has noticed you now. Beware kindness.”","“The mill grinds no more,” Eva whispers. “Vallaki’s smile hides a knife. Move on.”","Eva turns a card face down. “Death walks beside you. It has not struck yet. Strahd waits, alone.”","“The cards are blank,” Eva says, and for the first time she smiles. “Free fates are the hardest to read.”"],
 ismark:["Ismark grips his sword. “My father is dead and my sister Ireena is hunted. Get her to Vallaki, I beg you.”","“You cleared the house,” Ismark says. “Ireena sleeps easier. Strahd’s eyes still find her.”","“Ireena asked me to thank you,” he says. “The hag is dead. Let her be safe.”","“Ireena asks if anything stands between the Count and us,” Ismark says. “I told her you’d decide.”","Ismark lowers his sword for the first time. “Ireena is free. Barovia is free. I don’t know what to do now.”"]};
 const $=id=>document.getElementById(id);
-let FX=null,SK=false;
+let FX=null,SK=false,LK=0,JC=0;
 const SKL={fire:2,heal:4,bash:6},SKC={fire:4,heal:5,bash:6},SKN={fire:"🔥 Sacred Flame",heal:"🕯 Lay on Hands",bash:"🛡 Shield Bash"},SKD={fire:"hit + burn 3 turns",heal:"restore 40% HP",bash:"hit + stun"};
 const MM=()=>4+S.lvl*2+rb(3);
 Object.assign(SKL,{lance:2,siphon:4,dance:6});Object.assign(SKC,{lance:5,siphon:6,dance:7});
@@ -184,6 +206,7 @@ Banshee:["#1a1030 #c8a8e8 #7a5aa8 #ffffff #ff6aa0",SH.gh],"Ghost Knight":["#0e16
 "Twig Blight":["#1a2410 #6a8a3a #3e5a22 #a8c060 #ffffff",SH.im],"Vine Blight":["#10200c #3a7a3a #1f4a22 #8ac060 #ffe08a",SH.im],"Wachter Cultist":["#12081a #6a3a7a #3a1f4a #c8a050 #ffffff",SH.hu],"Lady Fiona Wachter":["#14081a #8a3a8a #4a1a5a #d4af37 #ffd23f",SH.hu],
 "Mad Villager":["#1a1a1a #b09a80 #6a5a48 #8a8a8a #ff6a6a",SH.hu],"Flesh Golem":["#1a1010 #a8806a #6a4a3a #c04040 #ffe06a",SH.go],Wraith:["#0a1018 #5a7a9a #2a4260 #a0c8e8 #ff4040",SH.gh],"Abomination of the Abbey":["#0f0a14 #7a4a6a #4a2a44 #c08ad0 #ffcf5a",SH.go],
 "Baron’s Guard":["#1a1010 #b08a6a #5a2a2a #c0a050 #ffffff",SH.hu],"Marsh Zombie":["#0f1a12 #6a8a6a #3a5a4a #8a6a3a #f0e0a0",SH.hu],"Bog Toad":["#0c1a0c #4a7a3a #2a4a22 #c0d060 #ffd23f",SH.be],"Hag’s Scarecrow":["#1a1408 #c8a850 #6a5420 #a04030 #ff7a1a",SH.hu],"Baba Lysaga":["#0a0f0a #4a6a3a #1f3a22 #c8d060 #ff6a3a",SH.hu],
+"Ludmilla Vilisevic":["#1a0a14 #e8d0d8 #8a1a3a #d4af37 #ff3040",SH.hu],"Anastrasya Karelova":["#0f0a1a #d8c8e8 #4a2a7a #c0a0e0 #ff4060",SH.hu],"Volenta Popofsky":["#1a0a0a #e0c8b8 #7a2a1a #e0b050 #ff5030",SH.hu],Escher:["#0a0a10 #d0d0d8 #2a2a4a #e0c040 #ff3030",SH.hu],
 "Vestige of the Dark Powers":["#05050a #b06a10 #3a2208 #ffcf5a #ffffff",SH.im]});
 const ZB=["linear-gradient(#4a2e2a,#150d0c)","linear-gradient(#3a4a3e,#141a16)","linear-gradient(#3a4a2a,#10160c)","linear-gradient(#5a4a30,#1a1510)","linear-gradient(#3a4660,#12151f)","linear-gradient(#4a3f4f,#1a141d)","linear-gradient(#4a1a22,#120508)","linear-gradient(#2a3a2a,#0c120c)"],VB="linear-gradient(#4a3a34,#171110)";
 function hue(c,d){let r=parseInt(c.slice(1,3),16)/255,g=parseInt(c.slice(3,5),16)/255,b=parseInt(c.slice(5,7),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!=mn){const dd=mx-mn;s=l>.5?dd/(2-mx-mn):dd/(mx+mn);h=mx==r?(g-b)/dd+(g<b?6:0):mx==g?(b-r)/dd+2:(r-g)/dd+4;h*=60}h=(h+d)%360;const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round((l-a*Math.max(-1,Math.min(k-3,9-k,1)))*255).toString(16).padStart(2,"0")};return"#"+f(0)+f(8)+f(4)}
@@ -191,12 +214,12 @@ function spr(n,px,cls,t){const d=SP[n]||SP.Slime,pal=d[0].split(" ").map(c=>t?hu
  d[1].split("/").forEach((r,y)=>[...r].forEach((ch,i)=>{if(ch==".")return;x.fillStyle=pal[+ch];x.fillRect(i,y,1,1);x.fillRect(7-i,y,1,1)}));return c}
 function stage(){if(S.view=="fight"&&S.foe&&S.sn[S.foe.n]==null)S.sn[S.foe.n]=0;
  if(FX=="foe")sfx("hit");if(FX=="hero")sfx("hurt");if(FX=="in")sfx("in");
- const st=$("stage"),town=["village","tavern","store","smith","board","fest"].includes(S.view);
+ const st=$("stage"),town=["village","tavern","store","smith","board","fest","journal","talk"].includes(S.view);
  st.style.background=town?VB:ZB[S.zone];st.className="stage"+(FX=="hero"?" shake":"");st.innerHTML="";
  st.appendChild(spr("Hero",64,FX=="hero"?"hit":""));
  if(S.view=="fight"&&S.foe)st.appendChild(spr(S.foe.base||S.foe.n,S.foe.boss?136:104,FX=="in"?"in":FX=="foe"?"hit":"",S.foe.t||0));
  FX=null}
-const fresh=()=>({lvl:1,xp:0,hp:30,mhp:30,gold:25,w:0,a:0,pot:1,bomb:0,trink:0,ir:0,iw:0,psn:0,fest:0,fs:0,mood:50,bz:0,ep:"",dr:0,sk:{},stk:0,tk:[3,5,6].sort(()=>Math.random()-.5),ng:0,lo:["fire","heal","bash"],sn:{},hd:0,mute:false,ev:null,mp:6,q:null,qx:{},rq:{},rel:[],sb:null,scene:null,boss:0,steps:0,zone:0,view:"village",foe:null,def:false,log:["The mists close behind you. A sword, a potion, a little gold. Barovia waits, and so does something worse."]});
+const fresh=()=>({lvl:1,xp:0,hp:30,mhp:30,gold:25,w:0,a:0,pot:1,bomb:0,trink:0,npc:{rv:0,ez:0,ar:0},vp:{},vis:0,ir:0,iw:0,psn:0,fest:0,fs:0,mood:50,bz:0,ep:"",dr:0,sk:{},stk:0,tk:[3,5,6].sort(()=>Math.random()-.5),ng:0,lo:["fire","heal","bash"],sn:{},hd:0,mute:false,ev:null,mp:6,q:null,qx:{},rq:{},rel:[],sb:null,scene:null,boss:0,steps:0,zone:0,view:"village",foe:null,def:false,log:["The mists close behind you. A sword, a potion, a little gold. Barovia waits, and so does something worse."]});
 let S;try{S=JSON.parse(localStorage.getItem("pocketbarovia")||"null")}catch(e){}
 S=S&&S.mhp?Object.assign(fresh(),S,{view:(S.view==="fight"||S.view==="scene")?"village":S.view,foe:null,scene:null,sb:null,q:S.q&&S.q.id?S.q:null}):fresh();
 const atk=()=>3+S.lvl*2+W[S.w][1]+rb(1), df=()=>1+S.lvl+A[S.a][1]+rb(2), need=()=>15+S.lvl*S.lvl*10;
@@ -206,18 +229,18 @@ const go=v=>{if(v=="village"&&S.view!="fight"&&[1,3,5].includes(S.boss)&&!S.sk[S
 function gain(xp,g){S.gold+=g;S.xp+=xp;let m=`+${xp} XP, +${g} gold.`;
  while(S.xp>=need()){S.xp-=need();S.lvl++;setTimeout(()=>sfx("lvl"),450);S.mhp+=8;S.hp=S.mhp;S.mp=MM();for(const k of skl())if(SKL[k]==S.lvl)m+=` 🔥 Learned ${SKN[k]}!`;m+=` ✨ Level ${S.lvl}! Fully healed.`}say(m)}
 function explore(){const z=Z[S.zone],r=Math.random();S.steps++;S.dr=Math.min(100,S.dr+2);
- if(r<.55){let e=z.e[rnd(0,z.e.length-1)];const qq=S.q&&S.q.t=="kill"&&S.q.n<S.q.g?z.e.find(x=>x[0]==S.q.m.split(" +")[0]):null;if(qq&&Math.random()<.55)e=qq;S.foe={n:e[0],hp:e[1],mhp:e[1],a:e[2],xp:e[3],g:e[4],boss:0};scale();S.def=S.crit=S.stun=false;SK=false;FX="in";say(`A wild ${e[0]} appears!`);S.view="fight";if(Math.random()<.12){say("⚠ Ambush! It strikes first!");foeTurn()}}
+ if(r<.55){let e=z.e[rnd(0,z.e.length-1)];const qq=S.q&&S.q.t=="kill"&&S.q.n<S.q.g?z.e.find(x=>x[0]==S.q.m.split(" +")[0]):null;if(qq&&Math.random()<.55)e=qq;S.foe={n:e[0],hp:e[1],mhp:e[1],a:e[2],xp:e[3],g:e[4],boss:0};scale();if(S.zone==LAST)named();S.def=S.crit=S.stun=false;SK=false;FX="in";say(`A wild ${e[0]} appears!`);S.view="fight";if(Math.random()<.12){say("⚠ Ambush! It strikes first!");foeTurn()}}
  else if(r<.8){const g=rnd(5,12)*(S.zone+1);S.gold+=g;say(`You find a chest with ${g} gold!`);}
- else if(Math.random()<.6)event();else say(["Wind rustles through the trees. Nothing here.","You find old footprints, and follow them for a while.","A quiet clearing. You catch your breath.","Strange carvings on a rock. Nobody knows what they mean."][rnd(0,3)]);
+ else if(npcdue().length&&Math.random()<.35){const D=npcdue();npc(D[rnd(0,D.length-1)])}else if(Math.random()<.6)event();else say(["Wind rustles through the trees. Nothing here.","You find old footprints, and follow them for a while.","A quiet clearing. You catch your breath.","Strange carvings on a rock. Nobody knows what they mean."][rnd(0,3)]);
  draw()}
-function boss(){const b=Z[S.zone].b;S.foe={n:b[0],hp:b[1],mhp:b[1],a:b[2],xp:b[3],g:b[4],boss:1};scale();if(S.zone==LAST){const m=3-[3,5,6].filter(r=>S.rel.includes(r)).length;S.foe.hp=S.foe.mhp=Math.ceil(S.foe.mhp*(1+.4*m));S.foe.a=Math.ceil(S.foe.a*(1+.1*m));if(m)say(`Strahd laughs. “Without ${m} of the treasures, you are nothing.”`)}S.def=S.crit=S.stun=false;SK=false;FX="in";say(`⚠ ${b[0]} appears!`);go("fight")}
-function foeTurn(){const f=S.foe;if(S.stun){S.stun=false;say(`${f.n} is stunned and loses its turn!`);return}if(S.ir==1&&!f.stalk&&!S.def&&Math.random()<.2){S.iw++;say(`💢 ${f.n} lunges at Ireena!`);if(S.iw>=3){S.ir=-1;say("Ireena cries out and is gone, dragged into the mist. Somewhere, Strahd laughs.")}return}let raw=Math.ceil((f.a+rnd(-1,2))*(1+S.dr*.004));const t=f.t||0;if(t>=3&&f.hp<f.mhp*.35)raw=Math.ceil(raw*1.3);if(t>=1&&Math.random()<.12){raw=Math.ceil(raw*1.5);say(`💢 ${f.n} lands a heavy blow!`)}let d=Math.max(Math.ceil(raw*.35),raw-df());if(S.def)d=Math.ceil(d/2);if(f.chill>0){f.chill--;d=Math.max(1,Math.ceil(d*.6))}S.hp-=d;const g=S.def;S.def=false;FX="hero";say(`${f.n} hits you for ${d}.`);if((f.base||f.n).includes("Blight")&&!S.psn&&Math.random()<.4){S.psn=3;say("☠ You are poisoned!")}if(g&&S.hp>0){const c=Math.ceil(atk()*.6);f.hp-=c;S.crit=true;say(`🛡 Counter! You hit back for ${c}. Next attack is a power strike.`);if(f.hp<=0){win();return}}
+function boss(){const b=Z[S.zone].b;S.foe={n:b[0],hp:b[1],mhp:b[1],a:b[2],xp:b[3],g:b[4],boss:1};scale();if(S.zone==LAST){const m=3-[3,5,6].filter(r=>S.rel.includes(r)).length;S.foe.hp=S.foe.mhp=Math.ceil(S.foe.mhp*(1+.4*m));S.foe.a=Math.ceil(S.foe.a*(1+.1*m));if(m)say(`Strahd laughs. “Without ${m} of the treasures, you are nothing.”`)}S.def=S.crit=S.stun=false;SK=false;FX="in";say(`⚠ ${b[0]} appears!`);if(BL[b[0]])say(BL[b[0]]);if(BL2[b[0]])S.foe.l2=BL2[b[0]];if(S.vis){S.crit=true;S.vis=0;say("Arabelle’s vision steadies your hand: power strike ready.")}go("fight")}
+function foeTurn(){const f=S.foe;if(f.l2&&!f.s2&&f.hp<f.mhp*.5){f.s2=1;say(f.l2)}if(S.stun){S.stun=false;say(`${f.n} is stunned and loses its turn!`);return}if(S.ir==1&&!f.stalk&&!S.def&&Math.random()<.2){S.iw++;say(`💢 ${f.n} lunges at Ireena!`);if(S.iw>=3){S.ir=-1;say("Ireena cries out and is gone, dragged into the mist. Somewhere, Strahd laughs.")}return}let raw=Math.ceil((f.a+rnd(-1,2))*(1+S.dr*.004));const t=f.t||0;if(t>=3&&f.hp<f.mhp*.35)raw=Math.ceil(raw*1.3);if(t>=1&&Math.random()<.12){raw=Math.ceil(raw*1.5);say(`💢 ${f.n} lands a heavy blow!`)}let d=Math.max(Math.ceil(raw*.35),raw-df());if(S.def)d=Math.ceil(d/2);if(f.chill>0){f.chill--;d=Math.max(1,Math.ceil(d*.6))}S.hp-=d;const g=S.def;S.def=false;FX="hero";say(`${f.n} hits you for ${d}.`);if((f.base||f.n).includes("Blight")&&!S.psn&&Math.random()<.4){S.psn=3;say("☠ You are poisoned!")}if(g&&S.hp>0){const c=Math.ceil(atk()*.6);f.hp-=c;S.crit=true;say(`🛡 Counter! You hit back for ${c}. Next attack is a power strike.`);if(f.hp<=0){win();return}}
  if(S.hp<=0&&f.stalk){S.hp=1;S.foe=null;S.view="village";say("Strahd lets you crawl away, bleeding. “Not yet, little hero.”");return}if(S.hp<=0){const l=Math.floor(S.gold/3);S.gold-=l;S.hp=Math.ceil(S.mhp/2);S.foe=null;say(`Darkness… you wake on the tavern floor, the mists pressed to the glass. Lost ${l} gold.`);if(S.gold<15&&!S.pot){S.pot=1;say("Bildrath tucks a potion into your pack. “On the house, hero.”")}S.view="village"}}
 function win(){const f=S.foe;S.psn=0;S.sn[f.n]=(S.sn[f.n]||0)+1;sfx("win");say(`${f.n} is defeated!`);gain(f.xp||50,f.g);
  if(f.boss&&S.zone>LAST){S.bz=1;if(!S.rel.includes(9))S.rel.push(9);S.scene="Baba Lysaga’s hut crashes down, chicken-legs folding. In the wreckage, a staff of twisted marsh-wood hums. 🎁 Relic: "+rd(9);S.sb="village";S.steps=0}else if(f.boss&&f.hid){S.hd=1;const nw=!S.rel.includes(8);if(nw)S.rel.push(8);S.scene=HS+(nw?" 🎁 Relic: "+rd(8):" Your crown burns brighter.");S.sb="village"}else if(f.boss){if(S.boss<=S.zone){S.scene=SC[S.zone]+(S.zone==LAST?(S.ep=ending()):"");if(S.zone<LAST)say(`The way to ${Z[S.zone+1].n} is open.`)}S.boss=Math.max(S.boss,S.zone+1);S.steps=0;S.dr=Math.max(0,S.dr-25);if(S.boss==3)say("🏠 You take a room at the Blue Water Inn in Vallaki. The innkeeper, Urwin, looks relieved.")}
  else{if(Math.random()<.4){S.trink++;say("You pick up a monster trinket. 🦴")}const q=S.q;if(q&&q.t=="kill"&&q.m==f.n&&q.n<q.g){q.n++;say(q.n>=q.g?"📜 Quest objective complete! Report to the tavern board.":`📜 Quest: ${q.n}/${q.g} ${pl(f.n)}`)}}
  S.foe=null;S.view=S.scene?"scene":"zone";packs(f)}
-function act(k){const f=S.foe;
+function act(k){if(LK)return;const f=S.foe;
  if(k=="menu"){SK=true;return draw()}if(k=="back"){SK=false;return draw()}
  if(SKC[k]){if(S.mp<SKC[k]||S.lvl<SKL[k])return;S.mp-=SKC[k];SK=false;
   if(k=="fire"){const d=Math.ceil(atk()*.8)+rnd(0,2);f.hp-=d;f.burn=3;f.bd=Math.ceil(atk()*.3);FX="foe";say(`🔥 Sacred Flame hits ${f.n} for ${d} and sets it ablaze!`);if(f.hp<=0)return win2()}
@@ -231,7 +254,7 @@ function act(k){const f=S.foe;
  if(k=="pot"){if(!S.pot)return;S.pot--;const h=Math.min(35,S.mhp-S.hp);S.hp+=h;S.psn=0;sfx("heal");say(`You drink a potion: +${h} HP.`)}
  if(k=="bomb"){if(!S.bomb)return;S.bomb--;const d=25+S.lvl*2;f.hp-=d;say(`💣 Bomb! ${d} damage.`);if(f.hp<=0)return win2()}
  if(k=="run"){if(f.boss){say("You can’t flee from a boss!")}else if(Math.random()<.6){say("You escape!");S.foe=null;return go(f.stalk?"village":"zone")}else say("You couldn’t get away!")}
- S.mp=Math.min(MM(),S.mp+1);if(f.burn>0){f.burn--;f.hp-=f.bd;say(`🔥 ${f.n} burns for ${f.bd}.`);if(f.hp<=0)return win2()}if(f.t>=2){const r=Math.ceil(f.mhp*.04);f.hp=Math.min(f.mhp,f.hp+r)}if(S.psn>0){S.psn--;const p=Math.ceil(S.mhp*.03)+1;S.hp=Math.max(1,S.hp-p);say(`☠ Poison: -${p} HP.`)}ally(f);if(f.hp<=0)return win2();foeTurn();if(S.foe&&S.foe.stalk&&++S.stk>=4){say("Strahd tires of the game. “We meet again at my castle.” He is gone.");S.foe=null;S.view="village"}draw()}
+ S.mp=Math.min(MM(),S.mp+1);draw();LK=1;setTimeout(()=>{LK=0;if(S.foe!==f||S.view!="fight"){draw();return}if(f.burn>0){f.burn--;f.hp-=f.bd;say(`🔥 ${f.n} burns for ${f.bd}.`);if(f.hp<=0)return win2()}if(f.t>=2){const r=Math.ceil(f.mhp*.04);f.hp=Math.min(f.mhp,f.hp+r)}if(S.psn>0){S.psn--;const p=Math.ceil(S.mhp*.03)+1;S.hp=Math.max(1,S.hp-p);say(`☠ Poison: -${p} HP.`)}ally(f);if(f.hp<=0)return win2();foeTurn();if(S.foe&&S.foe.stalk&&++S.stk>=4){say("Strahd tires of the game. “We meet again at my castle.” He is gone.");S.foe=null;S.view="village"}draw()},650)}
 const win2=()=>{win();draw()};
 const buy=(t,i)=>{sfx("coin");if(t=="pot"){if(S.gold<15)return;S.gold-=15;S.pot++;say("Bought a potion.")}
  else if(t=="bomb"){if(S.gold<25)return;S.gold-=25;S.bomb++;say("Bought a bomb.")}
@@ -254,7 +277,7 @@ const chat=w=>{if(w=="stranger"&&all8()&&!S.hd){say("Madam Eva sweeps her cards 
 const contin=()=>{const t=S.sb||"zone";S.sb=null;S.scene=null;go(t)};
 const sell=()=>{if(!S.trink)return;const g=S.trink*10;say(`Sold ${S.trink} trinkets for ${g} gold. 🪙`);S.gold+=g;S.trink=0;draw()};
 const b=(l,f,c="",d=false)=>`<button class="${c}" ${d?"disabled":""} onclick="${f}">${l}</button>`;
-function draw(){
+function draw(){$("hud").className=S.view=="fight"?"card sticky":"card";if(S.view!="journal")$("codebox").style.display="none";
  $("hud").innerHTML=`<div class="lbl"><span>Lv ${S.lvl} Hero${S.ng?" · NG+"+S.ng:""}</span><span>🪙 ${S.gold}</span></div>
  <div class="bar"><i style="width:${Math.max(0,S.hp/S.mhp*100)}%"></i></div><div class="lbl"><span>HP ${Math.max(0,S.hp)}/${S.mhp}</span><span>XP ${S.xp}/${need()}</span></div>
  <div class="bar x"><i style="width:${S.xp/need()*100}%"></i></div>
@@ -263,7 +286,7 @@ function draw(){
  if(v=="fight"){const f=S.foe;$("log").innerHTML=`<div class="foe"><b>${f.boss?"👑 ":""}${f.n}</b><div class="bar"><i style="width:${f.hp/f.mhp*100}%"></i></div><small>${Math.max(0,f.hp)}/${f.mhp} HP</small>${f.burn>0?" 🔥":""}${f.chill>0?" ❄":""}${S.crit?'<br><b style="font-size:14px">⚡ Power strike ready!</b>':""}</div><hr style="border:0;border-top:1px solid var(--line)">`+S.log.slice(-3).map(x=>`<p>${x}</p>`).join("");
   h=b("⚔ Attack","act('atk')","p")+b("🛡 Guard<br><small>½ dmg + counter</small>","act('def')")+b(`🧪 Potion (${S.pot})`,"act('pot')","",!S.pot||S.hp>=S.mhp)+b(`💣 Bomb (${S.bomb})`,"act('bomb')","",!S.bomb)+b("🏃 Flee","act('run')","",S.foe.boss)+b("✨ Skills","act('menu')","",S.lvl<2);
   if(SK)h=skl().map(k=>b(`${SKN[k]}<br><small>${SKC[k]} MP · ${SKD[k]}${S.lvl<SKL[k]?" · Lv"+SKL[k]:""}</small>`,`act('${k}')`,"",S.lvl<SKL[k]||S.mp<SKC[k]||(k=="heal"&&S.hp>=S.mhp))).join("")+b("◀ Back","act('back')","full");
-  $("acts").innerHTML=h;save();return}
+  $("acts").style.opacity=LK?.45:1;$("acts").innerHTML=h;save();return}
  $("log").innerHTML=S.log.map(x=>`<p>${x}</p>`).join("");
  if(v=="scene"){$("log").innerHTML=`<p style="font-style:italic;font-weight:normal">${S.scene}</p>`;h=b("Continue ▶","contin()","p full")}
  if(v=="board"){BZ=Math.min(BZ,S.boss,LAST);const q=S.q,L=ql(BZ);
@@ -277,24 +300,28 @@ function draw(){
   const rw=m=>{const n=S.sn[nm(m)];return n==null?`<div style="${st}"><span style="width:40px;text-align:center;font-size:24px">❔</span><span><b>???</b><br><small>${m.zn}</small></span></div>`:`<div style="${st}"><img src="${sprURL(m.n,t)}" width="40" height="40" style="image-rendering:pixelated"><span><b>${m.b?"👑 ":""}${nm(m)}</b><br><small>${m.zn} · HP ${Math.ceil(m.hp*(1+t))} · ATK ${Math.ceil(m.a*(1+.6*t))} · slain ${n}</small></span></div>`};
   h=(S.ng?[...Array(S.ng+1).keys()].map(i=>b(i?"+"+i:"Base",`BT=${i};draw()`,i==t?"p":"")).join(""):"")+`<div class="full card" style="margin:0;max-height:58vh;overflow:auto"><b>📖 Bestiary</b> <small>${dc}/${ALL.filter(m=>!m.hid).length} discovered</small>${ALL.filter(m=>!m.hid||S.sn[nm(m)]!=null).map(rw).join("")}</div>`+b("🏠 Village","go('village')","full")}
  if(v=="loadout"){h=`<div class="full card" style="margin:0"><b>🎒 Loadout</b><br><small>Tap a slot to swap between its two skills. New skills unlock with each New Game+.</small></div>`;
-  [0,1,2].forEach(i=>{const k=S.lo[i],a=ALT[k],ok=own(a);h+=b(`${SKN[k]}<br><small>${ok?"⇄ "+SKN[a]:"🔒 "+SKN[a]+" at NG+"+UN[a]}</small>`,`swap(${i})`,"full",!ok)});h+=b("🏠 Village","go('village')","full")}
+  [0,1,2].forEach(i=>{const k=S.lo[i],a=ALT[k],ok=own(a);h+=b(`${SKN[k]}<br><small>${ok?"⇄ "+SKN[a]:"🔒 "+SKN[a]+" at NG+"+UN[a]}</small>`,`swap(${i})`,"full",!ok)});h+=b("🏠 Village","go('journal')","full")}
  if(v=="ngp"){const n=S.ng+1,e={1:"Unlocks 🌙 Moonbeam.",2:"Unlocks 🗡 Silver Flurry.",3:"Unlocks 🩸 Soul Drain."}[n]||"";
   h=`<div class="full card" style="margin:0"><b>🔁 New Game+ ${n}</b><br><small>Keep: relics, bestiary, skills, NG+ rank. Reset: level, gold, gear, potions, quests, story. Monsters return stronger and renamed “+${n}” (+100% HP, +60% ATK per rank; +1 land heavy blows, +2 regenerate, +3 enrage when hurt). Each rank has its own bestiary page and quests. ${e}</small></div>`+b("⚔ Begin","ng()","p")+b("Cancel","go('village')")}
  if(v=="fest"){const f=FEST[S.fs],mo=S.mood<35?"hostile":S.mood<60?"uneasy":"cheerful";$("log").innerHTML=`<p>${f[0]}</p><p><small>The crowd feels ${mo}.</small></p>`;h=f[1].map((c,i)=>b(c[0],`festgo(${i})`,"full")).join("")}
- if(v=="village")h=`<div class="full card" style="margin:0"><b>${S.boss>=3?"Vallaki":"Village of Barovia"}</b><br><small>${S.boss>=3?"“All will be well!” the banners insist. Nothing is well. Where to?":"Shuttered windows, grey smoke. Something watches. Where to?"}</small></div>`+b("🌲 Into the Mists","adv()","p")+b(S.boss>=3?"🍺 Blue Water Inn":"🍺 Blood on the Vine","go('tavern')")+b(S.boss>=3?"🧪 Vallaki Market":"🧪 Bildrath’s Mercantile","go('store')")+b("🔨 Smithy","go('smith')")+(S.boss>=3&&!S.fest?b("🎭 Baron’s Festival","S.fs=0;S.mood=50;go('fest')","full"):"")+(S.boss>=4&&!S.bz?b("🏚 Berez Marsh (optional)","bz()","full"):"")+(S.ep?b("📜 Epilogue","S.scene=S.ep;S.sb='village';go('scene')","full"):"")+(all8()&&!S.hd?b("🗝 Amber Temple","hollow()","full"):"")+(S.ng>0?b("🎒 Loadout","go('loadout')","full"):"")+(S.hd?b("🔁 New Game+","go('ngp')","full"):"")+b("📖 Bestiary","go('bestiary')","full");
+ if(v=="journal"){const dn=QS.flat().filter(q=>S.qx[q.id]).map(q=>q.ti),rj=Object.keys(S.qx).filter(k=>k[0]=="r").length;
+  if(JC)h=`<div class="full card" style="margin:0"><b>🗑 Erase everything?</b><br><small>This deletes your hero, relics and progress. Use Save code first if you want a backup.</small></div>`+b("Cancel","JC=0;draw()","p full")+b("Yes, erase it all","newGame()","full");
+  else h=`<div class="full card" style="margin:0;max-height:52vh;overflow:auto"><b>📖 Journal</b>${S.ng?" · NG+"+S.ng:""}<br><small>Story quests (${dn.length}/14): ${dn.join(", ")||"none yet"}<br>Other jobs done: ${rj}<br><br>Relics (${S.rel.length}): ${S.rel.map(rd).join("; ")||"none yet"}<br><br>Ireena: ${S.ir==1?"travelling with you":S.ir==2?"safe at the inn":S.ir<0?"lost":"not yet met"}<br>Pocket Barovia v1.4</small></div>`+(S.ng>0?b("🎒 Loadout","go('loadout')","full"):"")+b(`🔊 Sound: ${S.mute?"off":"on"}`,"snd()")+b("💾 Save code","saveCode()")+b("📂 Load code","loadCode()")+b("🗑 New game…","JC=1;draw()")+b("🏠 Village","JC=0;go('village')","full")}
+ if(v=="village")h=`<div class="full card" style="margin:0"><b>${S.boss>=3?"Vallaki":"Village of Barovia"}</b><br><small>${S.boss>=3?"“All will be well!” the banners insist. Nothing is well. Where to?":"Shuttered windows, grey smoke. Something watches. Where to?"}</small></div>`+b("🌲 Into the Mists","adv()","p")+b(S.boss>=3?"🍺 Blue Water Inn":"🍺 Blood on the Vine","go('tavern')")+b(S.boss>=3?"🧪 Vallaki Market":"🧪 Bildrath’s Mercantile","go('store')")+b("🔨 Smithy","go('smith')")+(S.boss>=3&&!S.fest?b("🎭 Baron’s Festival","S.fs=0;S.mood=50;go('fest')","full"):"")+(S.boss>=4&&!S.bz?b("🏚 Berez Marsh (optional)","bz()","full"):"")+(S.ep?b("📜 Epilogue","S.scene=S.ep;S.sb='village';go('scene')","full"):"")+(all8()&&!S.hd?b("🗝 Amber Temple","hollow()","full"):"")+b("📖 Journal","go('journal')","full")+(S.hd?b("🔁 New Game+","go('ngp')","full"):"")+b("📖 Bestiary","go('bestiary')","full");
  if(v=="zone"){const z=Z[S.zone];h=`<div class="full card" style="margin:0"><b>${z.n}</b><br><small>Explored ${S.steps} steps${(S.zone>LAST?S.bz:S.boss>S.zone)?" · boss defeated":""}</small></div>`+b("🔍 Explore","explore()","p full")
   +b(`👑 Challenge ${z.b[0]}`,"boss()","full",S.steps<4||(S.zone>LAST?S.bz:S.boss>S.zone))
   +(S.zone>0&&S.zone<=LAST?b("◀ Prev zone","S.zone--;S.steps=0;draw()"):"")+(S.zone<LAST?b("Next zone ▶","S.zone++;S.steps=0;draw()","",S.boss<=S.zone):"")+b("🏠 Village","go('village')","full")}
- if(v=="tavern")h=b("🛏 Rest (10g)","rest()","p")+b("👂 Hear rumors","rumor()")+b("🔮 Madam Eva","chat('stranger')","full")+b("⚔ Ismark & Ireena","chat('ismark')","full")+b(S.ir<0?"💍 Ireena is gone":S.ir==1?"💍 Ireena stays at the inn":"💍 Ireena travels with you","irn()","full",S.ir<0||S.boss<1)+b("📜 Notice Board","BZ=Math.min(S.zone,S.boss);go('board')","full")+b("🏠 Leave","go('village')","full");
+ if(v=="tavern")h=b("🛏 Rest (10g)","rest()","p")+b("👂 Rumors","rumor()")+b("📜 Notice Board","BZ=Math.min(S.zone,S.boss);go('board')")+b("🗣 Talk to…","go('talk')")+b("🏠 Leave","go('village')","full");
+ if(v=="talk")h=b("🔮 Madam Eva","chat('stranger')")+b("⚔ Ismark","chat('ismark')")+b(S.ir<0?"💍 Ireena is gone":S.ir==1?"💍 Ireena stays at the inn":"💍 Ireena travels with you","irn()","full",S.ir<0||S.boss<1)+b("◀ Tavern","go('tavern')","full");
  if(v=="store")h=b("🧪 Potion · 15g<br><small>heals 35</small>","buy('pot')")+b("💣 Bomb · 25g<br><small>big damage</small>","buy('bomb')")+b(`🦴 Sell trinkets (${S.trink})<br><small>10g each</small>`,"sell()","",!S.trink)+b(S.boss>=3?"💬 Talk to the trader":"💬 Talk to Bildrath","chat('store')")+b("🏠 Leave","go('village')","full");
  if(v=="smith"){for(let i=1;i<W.length;i++){h+=b(`${W[i][0]}<br><small>+${W[i][1]} ⚔ · ${W[i][2]}g</small>`,`buy('w',${i})`,"",S.w>=i||S.gold<W[i][2])}
   for(let i=1;i<A.length;i++){h+=b(`${A[i][0]}<br><small>+${A[i][1]} 🛡 · ${A[i][2]}g</small>`,`buy('a',${i})`,"",S.a>=i||S.gold<A[i][2])}h+=b("💬 Talk to the smith","chat('smith')","full")+b("🏠 Leave","go('village')","full")}
  $("acts").innerHTML=h;save()}
-$("snd").textContent="Sound: "+(S.mute?"off":"on");$("snd").onclick=e=>{e.preventDefault();S.mute=!S.mute;$("snd").textContent="Sound: "+(S.mute?"off":"on");sfx("coin");save()};
-$("reset").onclick=e=>{e.preventDefault();S=fresh();draw()};
-const box=$("codebox"),ta=$("code");
-$("exp").onclick=e=>{e.preventDefault();box.style.display="block";$("codego").style.display="none";$("codehelp").textContent="Copy this code somewhere safe (Notes works well). Use Load code to restore it.";ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));ta.select()};
-$("imp").onclick=e=>{e.preventDefault();box.style.display="block";$("codego").style.display="block";$("codehelp").textContent="Paste your save code, then tap Load.";ta.value=""};
+window.snd=()=>{S.mute=!S.mute;sfx("coin");save();draw()};
+window.newGame=()=>{S=fresh();JC=0;draw()};
+const box=$("codebox"),ta=$("code");$("codex").onclick=()=>{box.style.display="none";ta.value=""};
+window.saveCode=()=>{box.style.display="block";$("codego").style.display="none";$("codehelp").textContent="Copy this code somewhere safe (Notes works well). Use Load code to restore it.";ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));ta.select()};
+window.loadCode=()=>{box.style.display="block";$("codego").style.display="block";$("codehelp").textContent="Paste your save code, then tap Load.";ta.value=""};
 $("codego").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));if(!o.mhp)throw 0;S=Object.assign(fresh(),o,{view:"village",foe:null,scene:null,sb:null,q:o.q&&o.q.id?o.q:null});say("Game loaded.");box.style.display="none";draw()}catch(x){$("codehelp").textContent="That code didn’t work. Check you copied all of it."}};
 draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
