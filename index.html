@@ -41,7 +41,7 @@ canvas{image-rendering:pixelated}
 .in{animation:sl .45s ease-out}@keyframes sl{from{transform:translateX(120px);opacity:0}}
 .shake{animation:sk .35s}@keyframes sk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style></head><body><main>
-<h1>☩ Pocket Barovia</h1>
+<h1 id="ttl">☩ Pocket Barovia</h1>
 <div class="card" id="hud"></div>
 <div class="stage" id="stage"></div>
 <div class="card log" id="log"></div>
@@ -180,6 +180,12 @@ function retHub(){const hz=hubZone(),c=S.zone,n=c>LAST?1:Math.abs(c-hz);let e=nu
 function camp(){S.cp=0;if(Math.random()<.4){S.cp=1;S.fm=1;say("⚠ Something finds your camp!");return explore()}campRest()}
 function campRest(){S.hp=Math.min(S.mhp,S.hp+Math.ceil(S.mhp*.7));S.mp=Math.min(MM(),S.mp+Math.ceil(MM()*.7));S.dr=Math.max(0,S.dr-20);say("⛺ You rest uneasily by the fire. HP and MP partly restored, dread eased.");draw()}
 const bz9=()=>{S.zone=8;S.steps=0;say("Amber light pulses in the dark. Flameskulls drift ahead.");go("zone")};
+function titleView(){stage();$("acts").style.opacity=1;
+ $("log").innerHTML=`<div style="text-align:center"><div style="font-size:30px;line-height:1.1;letter-spacing:.14em;color:var(--acc);font-weight:bold;margin:6px 0 10px">POCKET<br>BAROVIA</div><p style="font-style:italic;font-weight:normal">The mists close behind you.</p><small>${HAS?`Continue: Lv ${S.lvl}${S.ng?" · NG+"+S.ng:""} · ${S.boss}/${LAST+1} bosses`:"A pocket-sized, unofficial fan adaptation."}<br>v1.8.1</small></div>`;
+ $("acts").innerHTML=TC?`<div class="full card" style="margin:0"><b>Erase your saved game?</b><br><small>This deletes your hero and all progress. Save code first if you want a backup.</small></div>`+b("Cancel","TC=0;draw()","p full")+b("Yes, erase it","tnewgo()","full"):(HAS?b("▶ Continue","tcont()","p full"):"")+b(HAS?"✦ New game…":"✦ Begin","tnew()",HAS?"full":"p full")+b(`🔊 Sound: ${S.mute?"off":"on"}`,"snd()")+b("📂 Load code","loadCode()")}
+const tcont=()=>{TITLE=false;draw()};
+const tnew=()=>{if(HAS){TC=1;draw()}else{TITLE=false;draw()}};
+const tnewgo=()=>{S=fresh();HAS=false;TC=0;TITLE=false;draw()};
 const SC=["The Shambling Mound collapses into the cellar’s rot. Behind it a stairwell climbs out of the earth, and the mist outside seems thinner for a breath. You carry out a child’s tiny shoe. Somewhere, someone stops crying.",
 "The Werewolf Alpha howls once, human again as he dies. The woods go quiet. In the dark, a Vistani lantern flickers: Madam Eva’s road is open.",
 "Morgantha’s laughter curdles as the windmill’s gears grind to a halt. In the ash, a tray of dream pastries rots to dust. The road to Vallaki and beyond lies open. Far off, wolves howl in answer.",
@@ -244,12 +250,13 @@ function spr(n,px,cls,t){const d=SP[n]||SP.Slime,pal=d[0].split(" ").map(c=>t?hu
 function stage(){if(S.view=="fight"&&S.foe&&S.sn[S.foe.n]==null)S.sn[S.foe.n]=0;
  if(FX=="foe")sfx("hit");if(FX=="hero")sfx("hurt");if(FX=="in")sfx("in");
  const st=$("stage"),town=["village","tavern","store","smith","board","fest","journal","talk","tat","wow","taste","tower"].includes(S.view);
- st.style.background=town?VB:ZB[S.zone];st.className="stage"+(FX=="hero"?" shake":"");st.innerHTML="";
+ st.style.background=TITLE?ZB[6]:town?VB:ZB[S.zone];st.className="stage"+(FX=="hero"?" shake":"");st.innerHTML="";
  st.appendChild(spr("Hero",64,FX=="hero"?"hit":""));
- if(S.view=="fight"&&S.foe)st.appendChild(spr(S.foe.base||S.foe.n,S.foe.boss?136:104,FX=="in"?"in":FX=="foe"?"hit":"",S.foe.t||0));
+ if(TITLE)st.appendChild(spr("Strahd von Zarovich",136,""));else if(S.view=="fight"&&S.foe)st.appendChild(spr(S.foe.base||S.foe.n,S.foe.boss?136:104,FX=="in"?"in":FX=="foe"?"hit":"",S.foe.t||0));
  FX=null}
 const fresh=()=>({lvl:1,xp:0,hp:30,mhp:30,gold:25,w:0,a:0,pot:1,bomb:0,trink:0,npc:{rv:0,ez:0,ar:0},cr:"",hu:{},il:0,ik:0,ire:0,vp:{},vis:0,ir:0,iw:0,psn:0,fest:0,fs:0,mood:50,bz:0,ep:"",dr:0,sk:{},stk:0,tk:[3,5,6],rm:mkRm(),gd:0,vb:0,tb:{},cp:0,fm:0,jb:"village",ng:0,lo:["fire","heal","bash"],sn:{},hd:0,mute:false,ev:null,mp:6,q:null,qx:{},rq:{},rel:[],sb:null,scene:null,boss:0,steps:0,zone:0,view:"village",foe:null,def:false,log:["The mists close behind you. A sword, a potion, a little gold. Barovia waits, and so does something worse."]});
 let S;try{S=JSON.parse(localStorage.getItem("pocketbarovia")||"null")}catch(e){}
+let HAS=!!(S&&S.mhp),TITLE=true,TC=0;
 S=S&&S.mhp?Object.assign(fresh(),S,{view:(S.view==="fight"||S.view==="scene")?"village":S.view,foe:null,scene:null,sb:null,q:S.q&&S.q.id?S.q:null}):fresh();
 const atk=()=>3+S.lvl*2+W[S.w][1]+rb(1), df=()=>1+S.lvl+A[S.a][1]+rb(2), need=()=>15+S.lvl*S.lvl*10;
 const say=t=>{S.log.push(t);if(S.log.length>5)S.log.shift()};
@@ -306,7 +313,7 @@ const chat=w=>{if(w=="stranger"&&all8()&&!S.hd){say("Madam Eva sweeps her cards 
 const contin=()=>{const t=S.sb||"zone";S.sb=null;S.scene=null;go(t)};
 const sell=()=>{if(!S.trink)return;const g=S.trink*10;say(`Sold ${S.trink} trinkets for ${g} gold. 🪙`);S.gold+=g;S.trink=0;draw()};
 const b=(l,f,c="",d=false)=>`<button class="${c}" ${d?"disabled":""} onclick="${f}">${l}</button>`;
-function draw(){norm();$("hud").className=S.view=="fight"?"card sticky":"card";if(S.view!="journal")$("codebox").style.display="none";
+function draw(){norm();$("hud").style.display=TITLE?"none":"";$("ttl").style.display=TITLE?"none":"";if(TITLE){titleView();return}$("hud").className=S.view=="fight"?"card sticky":"card";if(S.view!="journal"&&!TITLE)$("codebox").style.display="none";
  $("hud").innerHTML=`<div class="lbl"><span>Lv ${S.lvl} Hero${S.ng?" · NG+"+S.ng:""}</span><span>🪙 ${S.gold}</span></div>
  <div class="bar"><i style="width:${Math.max(0,S.hp/S.mhp*100)}%"></i></div><div class="lbl"><span>HP ${Math.max(0,S.hp)}/${S.mhp}</span><span>XP ${S.xp}/${need()}</span></div>
  <div class="bar x"><i style="width:${S.xp/need()*100}%"></i></div>
@@ -335,7 +342,7 @@ function draw(){norm();$("hud").className=S.view=="fight"?"card sticky":"card";i
  if(v=="fest"){const f=FEST[S.fs],mo=S.mood<35?"hostile":S.mood<60?"uneasy":"cheerful";$("log").innerHTML=`<p>${f[0]}</p><p><small>The crowd feels ${mo}.</small></p>`;h=f[1].map((c,i)=>b(c[0],`festgo(${i})`,"full")).join("")}
  if(v=="journal"){const dn=QS.flat().filter(q=>S.qx[q.id]).map(q=>q.ti),rj=Object.keys(S.qx).filter(k=>k[0]=="r").length;
   if(JC)h=`<div class="full card" style="margin:0"><b>🗑 Erase everything?</b><br><small>This deletes your hero, relics and progress. Use Save code first if you want a backup.</small></div>`+b("Cancel","JC=0;draw()","p full")+b("Yes, erase it all","newGame()","full");
-  else h=`<div class="full card" style="margin:0;max-height:52vh;overflow:auto"><b>📖 Journal</b>${S.ng?" · NG+"+S.ng:""}<br><small>Story quests (${dn.length}/14): ${dn.join(", ")||"none yet"}<br>Other jobs done: ${rj}<br><br>Relics (${S.rel.length}): ${S.rel.map(rd).join("; ")||"none yet"}<br><br>Ireena: ${S.ir==1?"travelling with you":S.ir==2?"safe at the inn":S.ir<0?"lost":"not yet met"}<br>People met: Rictavio/Van Richten ${S.npc.rv}/3, Ezmerelda ${S.npc.ez}/3, Arabelle ${S.npc.ar}/1<br>Companion: ${CN[S.cr]||(S.ir==1?"Ireena":"none")}<br><br>Pocket Barovia v1.8 is an unofficial, free fan project made under Wizards of the Coast’s Fan Content Policy. Wizards has not approved or endorsed it. Some of the source material is owned by Wizards of the Coast LLC.</small></div>`+(S.ng>0?b("🎒 Loadout","go('loadout')","full"):"")+b(`🔊 Sound: ${S.mute?"off":"on"}`,"snd()")+b("💾 Save code","saveCode()")+b("📂 Load code","loadCode()")+b("🗑 New game…","JC=1;draw()")+b("◀ Back","JC=0;go(S.jb||'village')","full")}
+  else h=`<div class="full card" style="margin:0;max-height:52vh;overflow:auto"><b>📖 Journal</b>${S.ng?" · NG+"+S.ng:""}<br><small>Story quests (${dn.length}/14): ${dn.join(", ")||"none yet"}<br>Other jobs done: ${rj}<br><br>Relics (${S.rel.length}): ${S.rel.map(rd).join("; ")||"none yet"}<br><br>Ireena: ${S.ir==1?"travelling with you":S.ir==2?"safe at the inn":S.ir<0?"lost":"not yet met"}<br>People met: Rictavio/Van Richten ${S.npc.rv}/3, Ezmerelda ${S.npc.ez}/3, Arabelle ${S.npc.ar}/1<br>Companion: ${CN[S.cr]||(S.ir==1?"Ireena":"none")}<br><br>Pocket Barovia v1.8.1 is an unofficial, free fan project made under Wizards of the Coast’s Fan Content Policy. Wizards has not approved or endorsed it. Some of the source material is owned by Wizards of the Coast LLC.</small></div>`+(S.ng>0?b("🎒 Loadout","go('loadout')","full"):"")+b(`🔊 Sound: ${S.mute?"off":"on"}`,"snd()")+b("💾 Save code","saveCode()")+b("📂 Load code","loadCode()")+b("🗑 New game…","JC=1;draw()")+b("◀ Back","JC=0;go(S.jb||'village')","full")}
  if(v=="tat"){$("log").innerHTML=S.log.slice(-1).map(x=>`<p>${x}</p>`).join("");h=b("⚔ Lay her to rest","tat(1)","full")+b("🕊 Open a way out","tat(2)","full")+b("🚪 Turn away","tat(3)","full")}
  if(v=="village")h=`<div class="full card" style="margin:0"><b>${S.boss>=3?"Vallaki":"Village of Barovia"}</b><br><small>${S.boss>=3?"“All will be well!” the banners insist. Nothing is well. Where to?":"Shuttered windows, grey smoke. Something watches. Where to?"}</small></div>`+b("🌲 Into the Mists","adv()","p")+b(S.boss>=3?"🍺 Blue Water Inn":"🍺 Blood on the Vine","go('tavern')")+b(S.boss>=3?"🧪 Vallaki Market":"🧪 Bildrath’s Mercantile","go('store')")+b("🔨 Smithy","go('smith')")+(S.boss>=3&&!S.fest?b("🎭 Baron’s Festival","S.fs=0;S.mood=50;go('fest')","full"):"")+(S.boss>=4&&!S.bz?b("🏚 Berez Marsh (optional)","bz()","full"):"")+(S.ep?b("📜 Epilogue","S.scene=S.ep;S.sb='village';go('scene')","full"):"")+(all8()&&!S.hd?b("🗝 Amber Temple","bz9()","full"):"")+b("📖 Journal","S.jb='village';go('journal')","full")+(S.hd?b("🔁 New Game+","go('ngp')","full"):"")+b("📖 Bestiary","go('bestiary')","full");
  if(v=="zone"){const z=Z[S.zone],hz=hubZone(),isHub=S.zone==hz,opt=S.zone>LAST,need=4,done=zdone(S.zone);
@@ -356,7 +363,7 @@ window.newGame=()=>{S=fresh();JC=0;draw()};
 const box=$("codebox"),ta=$("code");$("codex").onclick=()=>{box.style.display="none";ta.value=""};
 window.saveCode=()=>{box.style.display="block";$("codego").style.display="none";$("codehelp").textContent="Copy this code somewhere safe (Notes works well). Use Load code to restore it.";ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));ta.select()};
 window.loadCode=()=>{box.style.display="block";$("codego").style.display="block";$("codehelp").textContent="Paste your save code, then tap Load.";ta.value=""};
-$("codego").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));if(!o.mhp)throw 0;S=Object.assign(fresh(),o,{view:"village",foe:null,scene:null,sb:null,q:o.q&&o.q.id?o.q:null});say("Game loaded.");box.style.display="none";draw()}catch(x){$("codehelp").textContent="That code didn’t work. Check you copied all of it."}};
+$("codego").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));if(!o.mhp)throw 0;HAS=true;S=Object.assign(fresh(),o,{view:"village",foe:null,scene:null,sb:null,q:o.q&&o.q.id?o.q:null});say("Game loaded.");box.style.display="none";draw()}catch(x){$("codehelp").textContent="That code didn’t work. Check you copied all of it."}};
 draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
